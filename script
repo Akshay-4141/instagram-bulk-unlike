@@ -1,12 +1,12 @@
 /**
- * Instagram Bulk Unlike Script
- * targeted for 2025 Bloks UI
+ * Instagram Bulk Action Script (Likes & Comments)
+ * Targeted for 2025 Bloks UI
  */
-    
+
 (async () => {
     // --- CONFIGURATION ---
     const CONFIG = {
-        batchSize: 30,       // Number of posts to select per round (Keep < 50 to avoid errors)
+        batchSize: 30,       // Number of items to select per round (Keep < 50 for safety)
         clickDelay: 300,     // Speed of selecting checkmarks (ms)
         actionDelay: 2000,   // Wait for menus/popups to open (ms)
     };
@@ -18,27 +18,31 @@
         for (const tag of tags) {
             const elements = document.querySelectorAll(tag);
             for (let el of elements) {
-                // Strict trim check to avoid partial matches
                 if (el.innerText && el.innerText.trim() === text) return el;
             }
         }
         return null;
     };
 
-    // Helper: Click the popup confirmation
+    // Helper: Click the popup confirmation (Handles "Unlike" AND "Delete")
     const clickConfirmationButton = async () => {
-        // 1. Target the specific class often used in 2025 UI
+        // 1. Target the specific class for the new UI (works for both Unlike and Delete)
         const specificClassBtn = document.querySelector('div._ap3a._aacp._aacw._aac-._aad6');
-        if (specificClassBtn && specificClassBtn.innerText === 'Unlike') {
-            specificClassBtn.click();
-            return true;
+        if (specificClassBtn) {
+            const text = specificClassBtn.innerText.trim();
+            if (text === 'Unlike' || text === 'Delete') {
+                specificClassBtn.click();
+                return true;
+            }
         }
-        // 2. Fallback: Generic Dialog search
+        
+        // 2. Fallback: Generic Dialog search (if class name changes)
         const dialog = document.querySelector('div[role="dialog"]');
         if (dialog) {
             const buttons = dialog.querySelectorAll('div, button, span');
             for (let btn of buttons) {
-                if (btn.innerText === 'Unlike' || btn.innerText === 'Delete') {
+                const text = btn.innerText.trim();
+                if (text === 'Unlike' || text === 'Delete') {
                     btn.click();
                     return true;
                 }
@@ -54,9 +58,10 @@
         console.log(`%c 🚀 Starting New Batch...`, "color: cyan; font-weight: bold");
 
         // 1. ACTIVATE SELECT MODE
+        // We check for either "Unlike" (Likes page) or "Delete" (Comments page) in footer
         let footerActionBtn = findElementByText("Unlike") || findElementByText("Delete");
         
-        // Only click "Select" if the "Unlike" footer isn't already there
+        // Only click "Select" if the footer action button isn't already visible
         if (!footerActionBtn) {
             const selectBtn = findElementByText("Select");
             if (selectBtn) {
@@ -69,8 +74,8 @@
             }
         }
 
-        // 2. SELECT IMAGES
-        // Target the specific Bloks icons
+        // 2. SELECT ITEMS
+        // Target the specific Bloks icons used for checkboxes
         const allIcons = document.querySelectorAll('div[data-bloks-name="ig.components.Icon"]');
         let batchCount = 0;
 
@@ -80,7 +85,7 @@
             const style = icon.getAttribute('style');
             // Check for unselected state (circle outline)
             if (style && style.includes('circle__outline')) {
-                // Click parent container to ensure click registers on the button, not just the image
+                // Click parent container to ensure click registers
                 if (icon.parentElement) {
                     icon.parentElement.click();
                 } else {
@@ -92,13 +97,13 @@
         }
 
         if (batchCount === 0) {
-            console.log("⚠️ No visible posts found. Scrolling to load more...");
+            console.log("⚠️ No visible items found. Scrolling to load more...");
             window.scrollBy(0, 1000);
             await sleep(3000);
             
             consecutiveEmptyRuns++;
             if (consecutiveEmptyRuns > 3) {
-                console.log("🛑 No more posts found after 3 scrolls. Script finished.");
+                console.log("🛑 No more items found after 3 scrolls. Script finished.");
                 break;
             }
             continue;
@@ -107,7 +112,7 @@
         consecutiveEmptyRuns = 0;
         console.log(`✅ Selected ${batchCount} items.`);
 
-        // 3. CLICK FOOTER UNLIKE
+        // 3. CLICK FOOTER ACTION (Unlike / Delete)
         footerActionBtn = findElementByText("Unlike") || findElementByText("Delete");
         if (footerActionBtn) {
             footerActionBtn.click();
@@ -136,7 +141,7 @@
             const selectBtnAgain = findElementByText("Select");
             const footerGone = !(findElementByText("Unlike") || findElementByText("Delete"));
 
-            // Logic: We are ready if "Select" is visible AND the red "Unlike" footer is gone
+            // Logic: Ready if "Select" is visible AND the footer action button is gone
             if (selectBtnAgain && footerGone) {
                 console.log("✅ Page refreshed. Ready for next batch.");
                 break;
